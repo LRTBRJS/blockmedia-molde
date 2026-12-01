@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockmedia · Molde de propuesta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, de productora; la lámina manda, el visor desaparece.
+   IDEA: el visor de presentaciones de pitch.blockmedia.tv.
+   PICTURE: lámina panorámica 3:1 a todo lo ancho sobre marco #0F1015.
+   COLOUR and TYPE: marco #0F1015, banda #2A2D35, acento #00C4CC; Barlow Condensed + Montserrat.
+   LAYOUT: carrusel horizontal con snap, barra inferior con flechas, contador y progreso. */
+:root{color-scheme:dark;--frame:#0F1015;--band:#2A2D35;--acc:#00C4CC;--bar:#B9BABE;--barInk:#1d1e22}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--frame);overflow:hidden}
+body{font:16px/1.4 Montserrat,system-ui,sans-serif;color:#fff;display:flex;flex-direction:column}
+.deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;outline:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;height:100%;container-type:size}
+.stage{position:relative;width:min(100cqw,300cqh);aspect-ratio:3/1;background:var(--band);overflow:hidden;container-type:inline-size;cursor:pointer}
+.el{position:absolute}
+.franja{position:absolute;left:0;top:0;bottom:0;width:calc(56/1920*100%);background:#000}
+.franja span{position:absolute;left:50%;bottom:calc(24/640*100%);writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);white-space:nowrap;font:600 calc(15/19.2*1cqw)/1 Montserrat,sans-serif;letter-spacing:.12em;color:#fff}
+.ph{display:grid;place-items:center;text-align:center;border:calc(2/19.2*1cqw) dashed rgba(255,255,255,.55);color:rgba(255,255,255,.8);font-weight:500}
+.ph.logo{border-radius:calc(6/19.2*1cqw);font-size:calc(14/19.2*1cqw)}
+.ph.img{background:rgba(59,61,71,.85);font-size:calc(22/19.2*1cqw)}
+.t{white-space:pre-line}
+.bar{flex:none;position:relative;height:40px;background:var(--bar);color:var(--barInk);display:flex;align-items:center;gap:4px;padding:0 10px;font:500 13px/1 system-ui,sans-serif}
+.prog{position:absolute;left:0;top:-4px;height:4px;width:100%;background:rgba(255,255,255,.15)}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s ease}
+.bar button{appearance:none;border:0;background:none;color:inherit;width:36px;height:36px;border-radius:6px;display:grid;place-items:center;cursor:pointer}
+.bar button:hover{background:rgba(0,0,0,.08)}
+.bar button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.bar button:disabled{opacity:.35;cursor:default;background:none}
+.count{min-width:44px;text-align:center}
+.sp{flex:1}
+@media (prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}.prog i{transition:none}}
+</style>
+</head>
+<body>
+<main class="deck" id="deck" tabindex="0" aria-label="Láminas de la propuesta"></main>
+<nav class="bar" aria-label="Navegación">
+  <div class="prog"><i id="prog"></i></div>
+  <button id="prev" aria-label="Lámina anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <span class="count" id="count">1/6</span>
+  <button id="next" aria-label="Lámina siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+  <span class="sp"></span>
+  <button id="fs" aria-label="Pantalla completa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+<script>
+{
+const D={
+  franja:'BLOCKMEDIA', cliente:'CLIENTE', eslogan:'Eslogan del cliente',
+  evento:'NOMBRE DEL EVENTO EN CIUDAD, EN SEDE - FECHA',
+  concepto:'1. CONCEPTO / NOMBRE DE LA IDEA', cierre:'GRACIAS!'
+};
+const N=6;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const box=(x,y,w,h)=>`left:${x/19.2}%;top:${y/6.4}%;width:${w/19.2}%;${h?`height:${h/6.4}%;`:''}`;
+const fz=px=>`font-size:${px/19.2}cqw`;
+const logo=(x,y,w,h,l)=>`<div class="el ph logo" style="${box(x,y,w,h)}">${esc(l)}</div>`;
+const img=(x,w,l)=>`<div class="el ph img" style="${box(x,0,w,640)}">${esc(l)}</div>`;
+const txt=(x,y,w,s,st)=>`<div class="el t" style="${box(x,y,w)}${st}">${esc(s)}</div>`;
+const row=(n,x0,y,pre)=>Array.from({length:n},(_,k)=>logo(x0+k*236,y,180,80,`${pre} ${k+1}`)).join('');
+const folio=n=>txt(1740,600,140,`. 0${n} — 0${N}`,`${fz(13)};text-align:right;opacity:.7`);
+const bc=(px,w=700)=>`font-family:'Barlow Condensed',sans-serif;font-weight:${w};${fz(px)};`;
+const mo=(px,w=500)=>`font-family:Montserrat,sans-serif;font-weight:${w};${fz(px)};`;
+const head=()=>[
+  row(6,180,36,'SUB-MARCA'), logo(1700,30,180,80,'LOGO PRODUCTORA'),
+  txt(460,200,1000,D.cliente,mo(110)+'text-align:center;line-height:1.2'),
+  txt(460,340,1000,D.eslogan,mo(26,400)+'text-align:center')
+].join('');
+const renderSlide=(x,w,label,tw,extra='')=>[
+  img(x,w,label),
+  txt(110,30,tw,D.concepto,bc(46)+'opacity:.7;line-height:.95'), extra,
+  logo(100,545,180,80,'LOGO PRODUCTORA'), logo(1740,30,160,120,'LOGO CLIENTE')
+].join('');
+const S=[
+  head()+txt(1180,470,560,D.evento,bc(30,600)+'text-align:center;line-height:1.05'),
+  row(7,120,30,'SUB-MARCA')+
+    txt(120,190,1300,D.concepto,bc(58))+
+    txt(120,290,820,'LÍNEAS CURVAS (NADA RÍGIDO NI ANGULAR)\nBORDES REDONDEADOS TIPO "SOFT EDGES"\n\nSENSACIÓN FLUIDA (ALINEADA CON EL CONCEPTO DE LA MARCA)',bc(28,600)+'line-height:1.1')+
+    txt(1060,290,760,'NO ES SOLO UN STAND, ES UN MINI SHOWROOM EXPERIENCIAL\nZONAS / AMBIENTES\nPRODUCTO INTEGRADO EN CONTEXTO REAL\nRECORRIDO',bc(28,600)+'line-height:1.1')+
+    logo(100,535,180,80,'LOGO PRODUCTORA')+logo(1680,495,200,90,'LOGO CLIENTE'),
+  renderSlide(650,1070,'RENDER — vista 3/4',500,
+    txt(90,250,540,'MATERIALES / ACABADOS\nMATERIAL 1\nMATERIAL 2\nMATERIAL 3',bc(34)+'text-align:center;line-height:1.05;color:var(--acc)')),
+  renderSlide(430,1290,'RENDER — vista frontal',300),
+  renderSlide(560,1160,'RENDER — vista lateral / detalle',400),
+  head()+txt(660,440,600,D.cierre,mo(34)+'text-align:center')
+];
+const deck=document.getElementById('deck');
+deck.innerHTML=S.map((h,i)=>`<section class="slide" aria-label="Lámina ${i+1} de ${N}"><div class="stage">${h}${folio(i+1)}<div class="franja"><span>${esc(D.franja)}</span></div></div></section>`).join('');
+const slides=[...deck.children];
+const prev=document.getElementById('prev'),next=document.getElementById('next'),count=document.getElementById('count'),prog=document.getElementById('prog');
+let cur=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let target=0;
+const go=i=>{i=Math.max(0,Math.min(N-1,i));target=i;update(i);slides[i].scrollIntoView({behavior:reduce?'auto':'smooth',inline:'center',block:'nearest'});};
+const update=i=>{cur=i;count.textContent=`${i+1}/${N}`;prog.style.width=`${(i+1)/N*100}%`;prev.disabled=i===0;next.disabled=i===N-1;};
+const io=new IntersectionObserver(es=>{for(const e of es) if(e.isIntersecting&&e.intersectionRatio>.6){const k=slides.indexOf(e.target);target=k;update(k);}},{root:deck,threshold:[.6]});
+slides.forEach(s=>io.observe(s));
+prev.addEventListener('click',()=>go(target-1));
+next.addEventListener('click',()=>go(target+1));
+deck.addEventListener('click',e=>{const st=e.target.closest('.stage');if(!st)return;const r=st.getBoundingClientRect();go(e.clientX<r.left+r.width*.3?cur-1:cur+1);});
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(target+1);}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(target-1);}
+  else if(e.key==='Home'){go(0);}else if(e.key==='End'){go(N-1);}
+});
+document.getElementById('fs').addEventListener('click',async()=>{
+  try{ if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }catch(err){}
+});
+addEventListener('resize',()=>slides[cur].scrollIntoView({behavior:'auto',inline:'center',block:'nearest'}));
+update(0);
+deck.focus({preventScroll:true});
+}
+</script>
+</body>
+</html>
